@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Study Prototype</title>
+  <style>
+    body { font-family: Arial; text-align: center; }
+    .card {
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin: 10px;
+      display: inline-block;
+      width: 200px;
+      cursor: pointer;
+    }
+    .selected { border: 3px solid blue; }
+    .highlight { border: 2px solid red; }
+    button { margin-top: 15px; padding: 10px; }
+  </style>
+</head>
+
+<body>
+
+<div id="start">
+  <h2>Enter Participant ID</h2>
+  <input id="pid" placeholder="P001">
+  <br><br>
+  <button onclick="startStudy()">Start</button>
+</div>
+
+<div id="screen1" style="display:none;">
+  <h2>Choose Wireless Earbuds</h2>
+
+  <div class="card" onclick="selectOption(1, this)">
+    <h3>Earbuds A</h3><p>$59</p>
+  </div>
+
+  <div class="card highlight" onclick="selectOption(2, this)">
+    <h3>Earbuds B</h3>
+    <p>Bestseller</p>
+    <p>1,247 bought this week</p>
+    <p>⭐ 4.8</p>
+    <p>$79</p>
+  </div>
+
+  <div class="card" onclick="selectOption(3, this)">
+    <h3>Earbuds C</h3><p>$69</p>
+  </div>
+
+  <br>
+  <button onclick="confirmChoice(1)">Confirm</button>
+</div>
+
+<div id="wait" style="display:none;">
+  <h2>Please wait for the researcher's instructions</h2>
+  <button onclick="goToScreen2()">Continue</button>
+</div>
+
+<div id="screen2" style="display:none;">
+  <h2>Choose Game Bundle</h2>
+
+  <div class="card" onclick="selectOption(1, this)">
+    <h3>Bundle A</h3><p>$5</p>
+  </div>
+
+  <div class="card highlight" onclick="selectOption(2, this)">
+    <h3>Bundle B</h3>
+    <p>Most Popular</p>
+    <p>82% chose this</p>
+    <p>⭐ 4.7</p>
+    <p>$10</p>
+  </div>
+
+  <div class="card" onclick="selectOption(3, this)">
+    <h3>Bundle C</h3><p>$7</p>
+  </div>
+
+  <br>
+  <button onclick="confirmChoice(2)">Confirm</button>
+</div>
+
+<script>
+let participant = "";
+let currentScreen = 1;
+
+let screenData = {
+  1: resetData(),
+  2: resetData()
+};
+
+function resetData() {
+  return {
+    clicks: [],
+    selected: null,
+    firstClick: null,
+    startTime: 0,
+    changes: 0,
+    lastSelection: null
+  };
+}
+
+function startStudy() {
+  participant = document.getElementById("pid").value;
+  screenData[1].startTime = Date.now();
+
+  document.getElementById("start").style.display = "none";
+  document.getElementById("screen1").style.display = "block";
+}
+
+function selectOption(option, el) {
+  let data = screenData[currentScreen];
+  let time = Date.now();
+
+  data.clicks.push({ option, time });
+
+  if (!data.firstClick) data.firstClick = time;
+
+  if (data.lastSelection && data.lastSelection !== option) {
+    data.changes += 1;
+  }
+
+  data.selected = option;
+  data.lastSelection = option;
+
+  document.querySelectorAll(".card").forEach(c => c.classList.remove("selected"));
+  el.classList.add("selected");
+}
+
+function confirmChoice(screen) {
+  let data = screenData[screen];
+  let endTime = Date.now();
+
+  let result = {
+    participant,
+    screen,
+    choice: data.selected,
+    decisionTime: (endTime - data.startTime) / 1000,
+    firstClickTime: data.firstClick ? (data.firstClick - data.startTime)/1000 : null,
+    changes: data.changes,
+    clickCount: data.clicks.length,
+    clickSequence: JSON.stringify(data.clicks)
+  };
+
+  console.log(result);
+
+fetch("https://script.google.com/macros/s/AKfycbxCHjjmOjIpvK8V6infmaXGfTqXvQ7WuJ6BdZIdOezSrSADqaPONmev_7H3YopHuql7/exec
+", {
+  method: "POST",
+  body: JSON.stringify(result)
+});
+
+  if (screen === 1) {
+    document.getElementById("screen1").style.display = "none";
+    document.getElementById("wait").style.display = "block";
+  } else {
+    alert("Study complete. Data logged.");
+  }
+}
+
+function goToScreen2() {
+  currentScreen = 2;
+  screenData[2] = resetData();
+  screenData[2].startTime = Date.now();
+
+  document.getElementById("wait").style.display = "none";
+  document.getElementById("screen2").style.display = "block";
+}
+</script>
+
+</body>
+</html>
